@@ -1,0 +1,68 @@
+{
+  "service": "berthnotice",
+  "title": "运河船闸通航公告索引",
+  "actor": "内河航运调度员",
+  "mode": "staging",
+  "http": {
+    "host": "0.0.0.0",
+    "port": 18242,
+    "endpoint": "/api/v1/locks"
+  },
+  "storage": {
+    "engine": "sqlite3-wal",
+    "env_var": "BERTHNOTICE_DB_PATH",
+    "default_path": "data/berthnotice_ledger.sqlite3"
+  },
+  "domain_schema": {
+    "zone_field": "river_reach",
+    "metric_name": "channel_depth_m",
+    "metric_unit": "m",
+    "alt_unit": "cm",
+    "alt_scale": 0.01,
+    "result_field": "open_locks"
+  },
+  "modules": [
+    {
+      "id": "M1",
+      "package": "canal_parser",
+      "title": "航道通告词条解析",
+      "entry": "lexicon"
+    },
+    {
+      "id": "M2",
+      "package": "notice_staging",
+      "title": "通告增量暂存与撤单",
+      "entry": "stage/publish/restore"
+    },
+    {
+      "id": "M3",
+      "package": "draft_restriction",
+      "title": "吃水限行与禁航覆盖",
+      "entry": "restrictions"
+    },
+    {
+      "id": "M4",
+      "package": "lock_indexer",
+      "title": "航段倒排与闸型召回",
+      "entry": "locks"
+    },
+    {
+      "id": "M5",
+      "package": "waterlevel_feed",
+      "title": "水位站双时点观测",
+      "entry": "telemetry"
+    },
+    {
+      "id": "M6",
+      "package": "passage_planner",
+      "title": "过闸候选排序编排",
+      "entry": "locks"
+    },
+    {
+      "id": "M7",
+      "package": "bulletin_receipt",
+      "title": "调度回执与世代核对",
+      "entry": "receipt/feedback"
+    }
+  ]
+}
