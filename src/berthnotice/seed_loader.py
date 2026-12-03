@@ -58,6 +58,8 @@ def load_brt_baseline_seed(
                 "brt_telemetry_feed",
                 "brt_issued_receipts",
                 "brt_runtime_state",
+                "brt_notice_announcements",
+                "brt_retraction_ledger",
             ):
                 conn.execute(f"DELETE FROM {tbl}")
             for slot in ("lexicon", "catalog", "restriction", "telemetry"):
@@ -171,6 +173,25 @@ def load_brt_baseline_seed(
                 ),
             )
 
+        for ann in payload.get("announcements", []):
+            conn.execute(
+                "INSERT OR REPLACE INTO brt_notice_announcements "
+                "(brt_announcement_id, brt_batch_id, brt_status, brt_night_win_start, brt_night_win_end, "
+                "brt_night_terms_json, brt_created_at, brt_updated_at, brt_meta_json) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    str(ann["announcement_id"]),
+                    str(ann.get("batch_id", "")),
+                    str(ann.get("status", "open")),
+                    str(ann.get("night_win_start", "2026-01-01T00:00:00Z")),
+                    str(ann.get("night_win_end", "2027-01-01T00:00:00Z")),
+                    json.dumps(list(ann.get("night_terms", [])), ensure_ascii=False),
+                    str(ann.get("created_at", init_at)),
+                    str(ann.get("created_at", init_at)),
+                    json.dumps(dict(ann.get("extra_meta", {})), ensure_ascii=False),
+                ),
+            )
+
         conn.execute(
             "INSERT OR REPLACE INTO brt_runtime_state (brt_state_key, brt_state_json, brt_updated_at) VALUES (?, ?, ?)",
             ("brt_telemetry_schema", "v2", init_at),
@@ -183,4 +204,5 @@ def load_brt_baseline_seed(
         "restriction_count": len(payload.get("restrictions", [])),
         "telemetry_count": len(payload.get("telemetry", [])),
         "grant_count": len(payload.get("grants", [])),
+        "announcement_count": len(payload.get("announcements", [])),
     }

@@ -78,6 +78,7 @@ class LockBulletinPipeline:
                 items,
                 visibility,
                 zone,
+                brt_suppressed_terms=self.brt_catalog.list_brt_suppressed_terms(items),
             )
             bundle = self.brt_telemetry.resolve_brt_bundle(items, at)
             plan = self.brt_ranker.rank_brt_candidates(
@@ -157,6 +158,25 @@ class LockBulletinPipeline:
     def list_brt_catalog_items(self) -> List[Dict[str, Any]]:
         with self.brt_lock:
             return [it.serialize_brt_item() for it in self.brt_catalog.list_brt_items()]
+
+    def upsert_brt_announcement(self, payload: Dict[str, Any], at: str) -> Dict[str, Any]:
+        with self.brt_lock:
+            ann = self.brt_catalog.upsert_brt_announcement(payload, at)
+            return ann.serialize_brt_announcement()
+
+    def list_brt_announcements(self) -> List[Dict[str, Any]]:
+        with self.brt_lock:
+            return [a.serialize_brt_announcement() for a in self.brt_catalog.list_brt_announcements()]
+
+    def retract_brt_announcement(
+        self,
+        announcement_id: str,
+        at: str,
+        idempotency_key: str = "",
+    ) -> Dict[str, Any]:
+        with self.brt_lock:
+            summary = self.brt_catalog.retract_brt_announcement(announcement_id, at, idempotency_key)
+            return summary.serialize_brt_retraction()
 
     def set_brt_restriction(self, payload: Dict[str, Any], at: str) -> Dict[str, Any]:
         with self.brt_lock:

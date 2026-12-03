@@ -78,3 +78,54 @@ class LockNoticeEditionRecord:
             "source_action": self.brt_source_action,
             "published_at": self.brt_pub_at,
         }
+
+
+@dataclass(frozen=True)
+class LockNoticeAnnouncement:
+    """夜航加开公告登记项（撤回前的公告元数据与夜航时段）。"""
+
+    brt_announcement_id: str
+    brt_batch_id: str
+    brt_status: str
+    brt_night_win_start: str
+    brt_night_win_end: str
+    brt_night_terms: Tuple[str, ...]
+    brt_created_at: str
+    brt_updated_at: str
+
+    def serialize_brt_announcement(self) -> Dict[str, Any]:
+        return {
+            "announcement_id": self.brt_announcement_id,
+            "batch_id": self.brt_batch_id,
+            "status": self.brt_status,
+            "night_window": {"start": self.brt_night_win_start, "end": self.brt_night_win_end},
+            "night_terms": list(self.brt_night_terms),
+            "created_at": self.brt_created_at,
+            "updated_at": self.brt_updated_at,
+        }
+
+
+@dataclass(frozen=True)
+class LockNoticeRetractionSummary:
+    """一次加开公告撤单的结果摘要（含保留的更正与失效词条）。"""
+
+    brt_announcement_id: str
+    brt_applied: bool
+    brt_already_retracted: bool
+    brt_removed_row_n: int
+    brt_retained_correction_n: int
+    brt_suppressed_terms: Tuple[str, ...]
+    brt_catalog_generation: int
+    brt_retracted_at: str
+
+    def serialize_brt_retraction(self) -> Dict[str, Any]:
+        return {
+            "announcement_id": self.brt_announcement_id,
+            "applied": self.brt_applied,
+            "already_retracted": self.brt_already_retracted,
+            "removed_row_count": self.brt_removed_row_n,
+            "retained_correction_count": self.brt_retained_correction_n,
+            "suppressed_terms": list(self.brt_suppressed_terms),
+            "catalog_generation": self.brt_catalog_generation,
+            "retracted_at": self.brt_retracted_at,
+        }

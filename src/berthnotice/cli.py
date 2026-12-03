@@ -85,6 +85,17 @@ def build_brt_parser() -> argparse.ArgumentParser:
     p_rest.add_argument("--expected-gen", type=int, required=True, help="预期当前目录世代号")
     p_rest.add_argument("--at", default="2026-12-02T11:10:00Z", help="操作时间戳")
 
+    p_ann = sub.add_parser("announce", help="登记夜航加开公告与夜航时段")
+    p_ann.add_argument("--input", required=True, help="公告 JSON 文件路径")
+    p_ann.add_argument("--at", default="2026-12-02T11:00:00Z", help="操作时间戳")
+
+    p_anns = sub.add_parser("announcements", help="列出夜航加开公告及撤回状态")
+
+    p_retract = sub.add_parser("retract", help="撤回夜航加开公告并留存仍可用更正（幂等）")
+    p_retract.add_argument("--announcement-id", required=True, help="待撤回公告编号")
+    p_retract.add_argument("--idempotency-key", default="", help="撤单幂等键（缺省沿用公告编号）")
+    p_retract.add_argument("--at", default="2026-12-02T11:30:00Z", help="操作时间戳")
+
     p_verify = sub.add_parser("verify-receipt", help="校验历史回执是否仍然有效")
     p_verify.add_argument("--receipt-id", required=True, help="回执编号")
 
@@ -205,6 +216,19 @@ def run_brt_cli(argv: Optional[Sequence[str]] = None) -> int:
 
         if ns.command == "restore":
             _print_brt_json(pipe.restore_brt_catalog_generation(ns.target_gen, ns.expected_gen, ns.at))
+            return 0
+
+        if ns.command == "announce":
+            payload = json.loads(Path(ns.input).read_text(encoding="utf-8"))
+            _print_brt_json(pipe.upsert_brt_announcement(payload, ns.at))
+            return 0
+
+        if ns.command == "announcements":
+            _print_brt_json({"announcements": pipe.list_brt_announcements()})
+            return 0
+
+        if ns.command == "retract":
+            _print_brt_json(pipe.retract_brt_announcement(ns.announcement_id, ns.at, ns.idempotency_key))
             return 0
 
         if ns.command == "verify-receipt":

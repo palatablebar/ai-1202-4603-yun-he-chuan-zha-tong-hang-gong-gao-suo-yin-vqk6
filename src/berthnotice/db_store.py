@@ -74,6 +74,27 @@ def _build_brt_schema_statements() -> Tuple[str, ...]:
         )
         """,
         """
+        CREATE TABLE IF NOT EXISTS brt_notice_announcements (
+            brt_announcement_id TEXT PRIMARY KEY,
+            brt_batch_id TEXT NOT NULL,
+            brt_status TEXT NOT NULL,
+            brt_night_win_start TEXT NOT NULL,
+            brt_night_win_end TEXT NOT NULL,
+            brt_night_terms_json TEXT NOT NULL,
+            brt_created_at TEXT NOT NULL,
+            brt_updated_at TEXT NOT NULL,
+            brt_meta_json TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS brt_retraction_ledger (
+            brt_announcement_id TEXT PRIMARY KEY,
+            brt_retracted_at TEXT NOT NULL,
+            brt_catalog_generation INTEGER NOT NULL,
+            brt_outcome_json TEXT NOT NULL
+        )
+        """,
+        """
         CREATE TABLE IF NOT EXISTS brt_restriction_rules (
             lock_id TEXT NOT NULL,
             brt_block_reason TEXT NOT NULL,

@@ -1,4 +1,4 @@
-from typing import Sequence
+from typing import Optional, Sequence
 
 from berthnotice.canal_parser.contracts import LockNoticeParsedQuery
 from berthnotice.notice_staging.contracts import LockNoticeCatalogItem
@@ -16,6 +16,7 @@ class LockNoticeRecallService:
         brt_tzone: str = "",
         brt_bscale: float = 1.0,
         brt_sscale: float = 1.0,
+        brt_suppressed_terms: Optional[Sequence[str]] = None,
     ) -> LockNoticeRecallResult:
         brt_vset = set(brt_vis.brt_visible_ids)
         brt_vitems = [it for it in lock_entries if it.lock_id in brt_vset]
@@ -27,4 +28,5 @@ class LockNoticeRecallService:
             brt_mreason=brt_vis.brt_mask_reason,
             brt_bscale=brt_bscale,
             brt_sscale=brt_sscale,
+            brt_suppressed_terms=tuple(brt_suppressed_terms or ()),
         )

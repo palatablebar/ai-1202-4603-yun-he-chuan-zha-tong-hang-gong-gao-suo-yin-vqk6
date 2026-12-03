@@ -10,7 +10,7 @@
 | 编号 | 模块名称 | 职责摘要 | 核心文件 | 验证测试 |
 | --- | --- | --- | --- | --- |
 | M1 | 航道通告词条解析 | 规范船闸别称与航段缩写并保留字符偏移映射。 | `src/berthnotice/canal_parser/contracts.py`, `src/berthnotice/canal_parser/voyage_terms.py`, `src/berthnotice/canal_parser/service.py` | `tests/test_canal_parser.py` |
-| M2 | 通告增量暂存与撤单 | 隔离坏行通告、乐观锁发布增量并在撤单回滚时递增世代。 | `src/berthnotice/notice_staging/contracts.py`, `src/berthnotice/notice_staging/delta_commit.py`, `src/berthnotice/notice_staging/service.py` | `tests/test_notice_staging.py` |
+| M2 | 通告增量暂存与撤单 | 隔离坏行通告、乐观锁发布增量，并在夜航加开公告撤回时失效自身行、留存仍可用更正且递增世代。 | `src/berthnotice/notice_staging/contracts.py`, `src/berthnotice/notice_staging/delta_commit.py`, `src/berthnotice/notice_staging/retraction.py`, `src/berthnotice/notice_staging/service.py` | `tests/test_notice_staging.py`, `tests/test_announcement_retraction.py` |
 | M3 | 吃水限行与禁航覆盖 | 按半开检修窗口执行禁航硬拦截，回滚不复活已封闸室。 | `src/berthnotice/draft_restriction/contracts.py`, `src/berthnotice/draft_restriction/closure_fence.py`, `src/berthnotice/draft_restriction/service.py` | `tests/test_draft_restriction.py` |
 | M4 | 航段倒排与闸型召回 | 在当前生效世代上构建航段倒排与吨级适配双路召回。 | `src/berthnotice/lock_indexer/contracts.py`, `src/berthnotice/lock_indexer/reach_recall.py`, `src/berthnotice/lock_indexer/service.py` | `tests/test_lock_indexer.py` |
 | M5 | 水位站双时点观测 | 读取采样与入库双合法的水深观测并在断传时兜底。 | `src/berthnotice/waterlevel_feed/contracts.py`, `src/berthnotice/waterlevel_feed/gauge_history.py`, `src/berthnotice/waterlevel_feed/service.py` | `tests/test_waterlevel_feed.py` |
@@ -32,3 +32,4 @@
 | TRAP-50 | 监测实验分组流量配比偏斜（SRM）及异常失败率，超阈值立即触发护栏告警与熔断 | `src/berthnotice/waterlevel_feed/gauge_history.py` | `tests/test_waterlevel_feed.py::TestLockNoticeTelemetry::test_srm_guardrail_breach_detection` |
 | TRAP-53 | 上游词典、目录、禁售或遥测任一变更均推进对应世代位并向回执与审计模块实时传播 | `src/berthnotice/bulletin_receipt/service.py` | `tests/test_bulletin_receipt.py::TestLockNoticeAudit::test_edition_vector_propagation` |
 | TRAP-54 | 脏查询、空白字符或过期凭据进入请求链时优雅退化并返回清晰可观测状态，不崩溃 | `src/berthnotice/canal_parser/service.py` | `tests/test_canal_parser.py::TestLockNoticeLexicon::test_dirty_query_graceful_degradation` |
+| TRAP-55 | 夜航加开公告撤回时仅失效其自身目录行，保留更正补充的常航航段；撤回即失效的闸名/标签不参与召回打分，回滚与延迟发布不复活失效词条，同撤单重试幂等 | `src/berthnotice/notice_staging/retraction.py`, `src/berthnotice/notice_staging/service.py`, `src/berthnotice/lock_indexer/reach_recall.py` | `tests/test_announcement_retraction.py` |

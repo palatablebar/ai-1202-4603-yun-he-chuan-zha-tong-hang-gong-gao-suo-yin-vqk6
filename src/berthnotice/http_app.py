@@ -26,6 +26,9 @@ BRT_ROUTES: Tuple[Dict[str, str], ...] = (
     {"method": "POST", "path": "/api/v1/catalog/stage", "summary": "暂存目录变更批次并隔离坏行"},
     {"method": "POST", "path": "/api/v1/catalog/publish", "summary": "按乐观锁签发暂存批次"},
     {"method": "POST", "path": "/api/v1/catalog/restore", "summary": "按乐观锁回滚至历史目录世代"},
+    {"method": "GET", "path": "/api/v1/announcements", "summary": "列出夜航加开公告（含撤回状态）"},
+    {"method": "POST", "path": "/api/v1/announcements", "summary": "登记夜航加开公告与夜航时段"},
+    {"method": "POST", "path": "/api/v1/announcements/<announcement_id>/retract", "summary": "撤回加开公告并留存仍可用更正（幂等）"},
     {"method": "POST", "path": "/api/v1/restrictions", "summary": "设置或解除禁售/停权约束"},
     {"method": "POST", "path": "/api/v1/grants", "summary": "更新或撤销会话/文档访问授权"},
     {"method": "POST", "path": "/api/v1/telemetry", "summary": "写入双时点遥测或实验指标读数"},
@@ -131,6 +134,13 @@ class LockNoticeRequestHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if route == "/api/v1/announcements":
+            self._send_brt_json(
+                HTTPStatus.OK,
+                {"announcements": self._pipe.list_brt_announcements()},
+            )
+            return
+
         if route == "/api/v1/locks":
             q_text = qs.get("q", qs.get("query", [""]))[0]
             at = qs.get("at", ["2026-12-02T10:00:00Z"])[0] or "2026-12-02T10:00:00Z"
@@ -227,6 +237,21 @@ class LockNoticeRequestHandler(BaseHTTPRequestHandler):
                     target_generation=int(body.get("target_generation", 0)),
                     expected_generation=int(body.get("expected_generation", 0)),
                     at=at,
+                )
+                self._send_brt_json(HTTPStatus.OK, res)
+                return
+
+            if route == "/api/v1/announcements":
+                res = self._pipe.upsert_brt_announcement(body, at=at)
+                self._send_brt_json(HTTPStatus.OK, res)
+                return
+
+            if route.startswith("/api/v1/announcements/") and route.endswith("/retract"):
+                aid = urllib.parse.unquote(route[len("/api/v1/announcements/"):-len("/retract")])
+                res = self._pipe.retract_brt_announcement(
+                    announcement_id=aid,
+                    at=at,
+                    idempotency_key=str(body.get("idempotency_key", "")),
                 )
                 self._send_brt_json(HTTPStatus.OK, res)
                 return

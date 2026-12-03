@@ -153,6 +153,34 @@ def _brt_dual_pass(
     return brt_out
 
 
+def brt_filter_retracted_terms(
+    brt_qterms: Sequence[str],
+    brt_suppressed: Sequence[str],
+    brt_norm_retracted: Sequence[str] = (),
+) -> List[str]:
+    """剔除撤回即失效的闸名/标签及其二元片段，避免其参与召回打分或影响排序。"""
+    if not brt_suppressed and not brt_norm_retracted:
+        return [str(t) for t in brt_qterms]
+    brt_block = {str(t).lower().strip() for t in brt_suppressed if str(t).strip()}
+    brt_block.update(str(t).lower().strip() for t in brt_norm_retracted if str(t).strip())
+    if not brt_block:
+        return [str(t) for t in brt_qterms]
+    brt_out: List[str] = []
+    brt_seen = set()
+    for brt_tm in brt_qterms:
+        brt_cl = str(brt_tm).lower().strip()
+        if not brt_cl or brt_cl in brt_seen:
+            continue
+        if brt_cl in brt_block:
+            continue
+        # 含失效词的复合查询词也整体剔除，防止通过片段匹配重新召回夜航闸名。
+        if any(brt_b and brt_b in brt_cl for brt_b in brt_block):
+            continue
+        brt_seen.add(brt_cl)
+        brt_out.append(str(brt_tm))
+    return brt_out
+
+
 def brt_execute_recall(
     brt_vis_items: Sequence[LockNoticeCatalogItem],
     brt_qterms: Sequence[str],
@@ -161,7 +189,9 @@ def brt_execute_recall(
     brt_mreason: str = "",
     brt_bscale: float = 1.0,
     brt_sscale: float = 1.0,
+    brt_suppressed_terms: Sequence[str] = (),
 ) -> LockNoticeRecallResult:
+    brt_terms = brt_filter_retracted_terms(brt_qterms, brt_suppressed_terms)
     if brt_all_masked:
         return LockNoticeRecallResult(
             brt_status=brt_mreason or "LCK_ALL_MASKED",
@@ -176,11 +206,21 @@ def brt_execute_recall(
             brt_trace=("brt:visible_corpus_empty",),
             brt_hits=(),
         )
+    if not brt_terms:
+        # 查询词被撤回词条完全覆盖后，不得退化为全量返回其它闸室，直接明确零结果。
+        return LockNoticeRecallResult(
+            brt_status="LCK_ZERO_RELEVANT_HITS",
+            brt_tier_used=0,
+            brt_trace=("brt:tier0_strict_visible_recall", "brt:retracted_terms_suppressed"),
+            brt_hits=(),
+        )
     brt_trc: List[str] = ["brt:tier0_strict_visible_recall"]
-    brt_rhits = _brt_dual_pass(brt_vis_items, brt_qterms, brt_tzone, brt_bscale, brt_sscale, brt_tier=0)
+    if brt_suppressed_terms:
+        brt_trc.append("brt:retracted_terms_suppressed")
+    brt_rhits = _brt_dual_pass(brt_vis_items, brt_terms, brt_tzone, brt_bscale, brt_sscale, brt_tier=0)
 
     if not brt_rhits and brt_tzone:
-        brt_rhits = _brt_dual_pass(brt_vis_items, brt_qterms, "", brt_bscale, brt_sscale, brt_tier=0)
+        brt_rhits = _brt_dual_pass(brt_vis_items, brt_terms, "", brt_bscale, brt_sscale, brt_tier=0)
 
     if not brt_rhits:
         brt_trc.append("brt:zero_relevant_hits")
